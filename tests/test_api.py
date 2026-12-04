@@ -1,20 +1,30 @@
 import os
-os.environ["DATABASE_URL"] = "sqlite:///./test_biblioteca.db"
+from pathlib import Path
 
+TEST_DB = Path("test_biblioteca.db")
+TEST_DB.unlink(missing_ok=True)
+os.environ["DATABASE_URL"] = f"sqlite:///./{TEST_DB}"
+
+import pytest
 from fastapi.testclient import TestClient
 from app.main import app
 
-client = TestClient(app)
+
+@pytest.fixture(scope="module", autouse=True)
+def limpiar_bd_pruebas():
+    yield
+    TEST_DB.unlink(missing_ok=True)
 
 
 def test_health_y_frontend():
-    res_health = client.get("/health")
-    assert res_health.status_code == 200
-    assert res_health.json()["status"] == "ok"
+    with TestClient(app) as tc:
+        res_health = tc.get("/health")
+        assert res_health.status_code == 200
+        assert res_health.json()["status"] == "ok"
 
-    res_html = client.get("/")
-    assert res_html.status_code == 200
-    assert "Sistema de Gestión de Biblioteca" in res_html.text
+        res_html = tc.get("/")
+        assert res_html.status_code == 200
+        assert "Sistema de Gestión de Biblioteca" in res_html.text
 
 
 def test_login_y_flujo_completo_biblioteca():
@@ -27,6 +37,10 @@ def test_login_y_flujo_completo_biblioteca():
         assert login_res.status_code == 200
         token = login_res.json()["access_token"]
         headers = {"Authorization": f"Bearer {token}"}
+
+        me_res = tc.get("/auth/me", headers=headers)
+        assert me_res.status_code == 200
+        usuario_id = me_res.json()["id"]
 
         # 2. Crear un libro nuevo
         libro_res = tc.post(
@@ -46,7 +60,7 @@ def test_login_y_flujo_completo_biblioteca():
         prestamo_res = tc.post(
             "/prestamos/",
             headers=headers,
-            json={"libro_id": libro_id, "usuario_id": 1, "dias_prestamo": 7},
+            json={"libro_id": libro_id, "usuario_id": usuario_id, "dias_prestamo": 7},
         )
         assert prestamo_res.status_code == 201
         prestamo_id = prestamo_res.json()["id"]
