@@ -3,103 +3,315 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistema de Gestión de Biblioteca — UAEM</title>
+  <title>Sistema Integral de Gestión Bibliotecaria — UAEM</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <header>
-    <div>
-      <h1>Sistema de Gestión de Biblioteca</h1>
-      <small>Tecnologías Computacionales I (LINC49) · Docker + Nginx + FastAPI + PostgreSQL</small>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <h1>Sistema Integral de Gestión Bibliotecaria</h1>
+        <small>Tecnologías Computacionales I (LINC49) · Docker + Nginx + FastAPI + PostgreSQL</small>
+      </div>
     </div>
-    <div>
-      <span id="user-badge">Invitado</span>
-      <a href="/docs" target="_blank">Swagger API</a>
-      <button id="btn-logout" class="danger hidden" onclick="logout()">Salir</button>
+    <div class="topbar-actions">
+      <span id="user-badge" class="role-badge">Invitado</span>
+      <a href="/docs" target="_blank" class="btn-link">API Docs</a>
+      <button id="btn-logout" class="btn btn-danger hidden" onclick="logout()">Cerrar Sesión</button>
     </div>
   </header>
 
-  <main>
+  <main class="container">
     <div id="msg-box" class="alert hidden"></div>
 
-    <!-- Sección de inicio de sesión -->
-    <section id="login-section" class="card">
-      <h2>Iniciar sesión</h2>
-      <form id="login-form">
-        <input type="email" id="login-email" placeholder="Correo institucional (ej. admin@biblioteca.uaemex.mx)" required />
-        <input type="password" id="login-pass" placeholder="Contraseña" required />
-        <button type="submit">Entrar al sistema</button>
-      </form>
+    <!-- PANTALLA DE ACCESO (LOGIN Y REGISTRO DE LECTOR) -->
+    <section id="auth-screen" class="auth-wrapper">
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button id="tab-login" class="auth-tab active" onclick="switchAuthTab('login')">Iniciar Sesión</button>
+          <button id="tab-register" class="auth-tab" onclick="switchAuthTab('register')">Crear Cuenta</button>
+        </div>
+
+        <form id="login-form" class="auth-form">
+          <h2>Bienvenido</h2>
+          <p class="muted">Ingresa con tu correo y contraseña registrados.</p>
+          <label>Correo electrónico
+            <input type="email" id="login-email" placeholder="admin@biblioteca.uaemex.mx" required />
+          </label>
+          <label>Contraseña
+            <input type="password" id="login-pass" placeholder="••••••••" required />
+          </label>
+          <button type="submit" class="btn btn-primary btn-full">Entrar al Sistema</button>
+        </form>
+
+        <form id="register-form" class="auth-form hidden">
+          <h2>Crear Perfil de Lector</h2>
+          <p class="muted">Registra tu propio correo y contraseña para solicitar libros.</p>
+          <label>Nombre completo
+            <input type="text" id="reg-nombre" placeholder="Ej. Ana López" required />
+          </label>
+          <label>Correo electrónico
+            <input type="email" id="reg-email" placeholder="tu.correo@ejemplo.com" required />
+          </label>
+          <label>Contraseña
+            <input type="password" id="reg-pass" minlength="4" placeholder="Mínimo 4 caracteres" required />
+          </label>
+          <label>Confirmar contraseña
+            <input type="password" id="reg-pass2" minlength="4" placeholder="Repite tu contraseña" required />
+          </label>
+          <button type="submit" class="btn btn-primary btn-full">Registrarme y Entrar</button>
+        </form>
+      </div>
     </section>
 
-    <!-- Panel de gestión (visible tras iniciar sesión) -->
-    <div id="app-section" class="hidden">
-      <div class="grid-2">
-        <section class="card">
-          <h2>Registrar Libro (con autocompletado ISBN)</h2>
-          <div style="display:flex; gap:0.5rem; margin-bottom:0.75rem;">
-            <input type="text" id="isbn-search" placeholder="Ingresa ISBN (ej. 9780140449136)" />
-            <button type="button" class="secondary" onclick="buscarISBN()">Buscar ISBN</button>
-          </div>
-          <form id="libro-form">
-            <input type="text" id="libro-titulo" placeholder="Título del libro" required />
-            <input type="text" id="libro-autor" placeholder="Autor(es)" required />
-            <input type="text" id="libro-isbn" placeholder="ISBN" required />
-            <input type="number" id="libro-copias" value="1" min="1" placeholder="Copias totales" required />
-            <input type="url" id="libro-portada" placeholder="URL de portada (opcional)" />
-            <button type="submit">Guardar Libro</button>
-          </form>
-        </section>
+    <!-- APLICACIÓN PRINCIPAL -->
+    <section id="app-screen" class="hidden">
+      <nav class="nav-tabs">
+        <button id="nav-catalogo" class="nav-tab active" onclick="switchView('catalogo')">Catálogo Disponible</button>
+        <button id="nav-prestamos" class="nav-tab" onclick="switchView('prestamos')">Préstamos Activos</button>
+        <button id="nav-admin" class="nav-tab hidden" onclick="switchView('admin')">Administración</button>
+        <button id="nav-inspector" class="nav-tab hidden" onclick="switchView('inspector')">Inspector</button>
+      </nav>
 
-        <section class="card">
-          <h2>Registrar Préstamo</h2>
-          <form id="prestamo-form">
-            <select id="prestamo-libro" required></select>
-            <select id="prestamo-usuario" required></select>
-            <input type="number" id="prestamo-dias" value="7" min="1" max="60" placeholder="Días de préstamo" required />
-            <button type="submit">Prestar Libro</button>
-          </form>
-        </section>
+      <!-- VISTA 1: CATÁLOGO DISPONIBLE (LECTOR Y ADMIN) -->
+      <div id="view-catalogo" class="view-panel">
+        <div class="section-header">
+          <h2>Libros Disponibles para Préstamo</h2>
+          <button class="btn btn-secondary" onclick="cargarCatalogo()">Actualizar</button>
+        </div>
+        <div id="catalog-grid" class="catalog-grid"></div>
       </div>
 
-      <section class="card" style="margin-top:1.5rem;">
-        <h2>Préstamos Activos e Historial</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Libro ID</th>
-              <th>Usuario ID</th>
-              <th>Préstamo</th>
-              <th>Límite</th>
-              <th>Estado</th>
-              <th>Acción</th>
-            </tr>
-          </thead>
-          <tbody id="prestamos-tbody"></tbody>
-        </table>
-      </section>
-    </div>
+      <!-- VISTA 2: PRÉSTAMOS -->
+      <div id="view-prestamos" class="view-panel hidden">
+        <div id="admin-loan-box" class="card hidden" style="margin-bottom: 1.5rem;">
+          <h3>Registrar Préstamo Manual (Administrador)</h3>
+          <form id="prestamo-form" class="inline-form">
+            <select id="prestamo-libro" required></select>
+            <select id="prestamo-usuario" required></select>
+            <input type="number" id="prestamo-dias" value="7" min="1" max="60" required />
+            <button type="submit" class="btn btn-primary">Prestar Libro</button>
+          </form>
+        </div>
 
-    <!-- Catálogo público -->
-    <section class="card">
-      <h2>Catálogo de Libros</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Portada</th>
-            <th>ID</th>
-            <th>Título</th>
-            <th>Autor</th>
-            <th>ISBN</th>
-            <th>Disponibles</th>
-            <th>Acción</th>
-          </tr>
-        </thead>
-        <tbody id="libros-tbody"></tbody>
-      </table>
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <h2>Préstamos Activos e Historial</h2>
+              <p id="prestamos-subtitle" class="muted">Consulta tus ejemplares prestados y registra su devolución.</p>
+            </div>
+            <button class="btn btn-secondary" onclick="cargarPrestamos()">Refrescar</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Libro</th>
+                  <th>Lector</th>
+                  <th>Préstamo</th>
+                  <th>Fecha Límite</th>
+                  <th>Estado</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="prestamos-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISTA 3: ADMINISTRACIÓN (EXCLUSIVA ADMIN) -->
+      <div id="view-admin" class="view-panel hidden">
+        <div class="grid-2">
+          <!-- Alta de libros -->
+          <div class="card">
+            <div class="section-header">
+              <h3 class="text-emerald">Registrar Nuevo Libro</h3>
+              <span class="tag">Open Library ISBN</span>
+            </div>
+            <div class="isbn-bar">
+              <input type="text" id="isbn-search" placeholder="Ej. 9786070729560" />
+              <button type="button" class="btn btn-secondary" onclick="buscarISBN()">Buscar ISBN</button>
+            </div>
+            <form id="libro-form" class="stack-form">
+              <input type="text" id="libro-titulo" placeholder="Título del libro" required />
+              <input type="text" id="libro-autor" placeholder="Autor(es)" required />
+              <input type="text" id="libro-isbn" placeholder="ISBN" required />
+              <div class="grid-2-tight">
+                <label>Copias totales
+                  <input type="number" id="libro-copias" value="1" min="1" required />
+                </label>
+                <label>URL Portada (opcional)
+                  <input type="url" id="libro-portada" placeholder="https://covers.openlibrary.org/..." oninput="actualizarPreviewPortada()" />
+                </label>
+              </div>
+              <div id="cover-preview-box" class="cover-preview hidden">
+                <img id="cover-preview-img" src="" alt="Vista previa portada" />
+                <div>
+                  <strong class="text-emerald">Portada vinculada</strong>
+                  <small id="cover-preview-text" class="muted"></small>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-full">Guardar Libro</button>
+            </form>
+          </div>
+
+          <!-- Alta de usuarios -->
+          <div class="card">
+            <div class="section-header">
+              <h3 class="text-cyan">Registrar Usuario</h3>
+              <span class="tag">Control RBAC</span>
+            </div>
+            <form id="usuario-form" class="stack-form">
+              <input type="text" id="user-nombre" placeholder="Nombre completo" required />
+              <input type="email" id="user-email" placeholder="correo@biblioteca.uaemex.mx" required />
+              <input type="password" id="user-pass" minlength="4" placeholder="Contraseña inicial" required />
+              <label>Rol asignado
+                <select id="user-rol">
+                  <option value="lector">Lector (solo catálogo y préstamos)</option>
+                  <option value="admin">Administrador (control total)</option>
+                </select>
+              </label>
+              <button type="submit" class="btn btn-primary btn-full">Crear Usuario</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Inventario de libros -->
+        <div class="card" style="margin-top: 1.5rem;">
+          <div class="section-header">
+            <div>
+              <h3>Inventario y Edición de Libros</h3>
+              <p class="muted">Modifica metadatos, copias, estado activo o elimina ejemplares sin préstamos.</p>
+            </div>
+            <button class="btn btn-secondary" onclick="cargarAdminInventario()">Refrescar</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Portada</th>
+                  <th>Título / Autor</th>
+                  <th>ISBN</th>
+                  <th>Copias</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="admin-libros-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Gestión de usuarios -->
+        <div class="card" style="margin-top: 1.5rem;">
+          <div class="section-header">
+            <div>
+              <h3>Gestión y Edición de Usuarios</h3>
+              <p class="muted">Edita nombre, correo, rol, estado activo o restablece contraseñas.</p>
+            </div>
+            <button class="btn btn-secondary" onclick="cargarAdminUsuarios()">Refrescar</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nombre</th>
+                  <th>Correo</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="admin-usuarios-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISTA 4: INSPECTOR POSTGRESQL (EXCLUSIVA ADMIN) -->
+      <div id="view-inspector" class="view-panel hidden">
+        <div class="card">
+          <div class="section-header">
+            <div>
+              <h2 class="text-cyan">Inspector de PostgreSQL</h2>
+              <p class="muted">Visualización directa de las 3 tablas de negocio.</p>
+            </div>
+            <div class="inspector-controls">
+              <button id="insp-btn-usuarios" class="btn btn-cyan" onclick="seleccionarTablaInspector('usuarios')">usuarios</button>
+              <button id="insp-btn-libros" class="btn btn-secondary" onclick="seleccionarTablaInspector('libros')">libros</button>
+              <button id="insp-btn-prestamos" class="btn btn-secondary" onclick="seleccionarTablaInspector('prestamos')">prestamos</button>
+              <button class="btn btn-secondary" onclick="cargarInspector()">Refrescar</button>
+            </div>
+          </div>
+          <input type="text" id="inspector-search" placeholder="Filtrar registros en tiempo real..." oninput="renderizarTablaInspector()" style="margin-bottom: 1rem;" />
+          <p id="inspector-count" class="muted" style="margin-bottom: 0.75rem;"></p>
+          <div class="table-wrap">
+            <table>
+              <thead id="inspector-thead"></thead>
+              <tbody id="inspector-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
+
+  <!-- MODAL EDITAR LIBRO -->
+  <div id="modal-edit-libro" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>Editar Libro</h3>
+      <form id="edit-libro-form" class="stack-form">
+        <input type="hidden" id="edit-libro-id" />
+        <label>Título <input type="text" id="edit-libro-titulo" required /></label>
+        <label>Autor <input type="text" id="edit-libro-autor" required /></label>
+        <label>ISBN <input type="text" id="edit-libro-isbn" required /></label>
+        <div class="grid-2-tight">
+          <label>Copias totales <input type="number" id="edit-libro-totales" min="0" required /></label>
+          <label>Copias disponibles <input type="number" id="edit-libro-disponibles" min="0" required /></label>
+        </div>
+        <label>URL Portada <input type="url" id="edit-libro-portada" /></label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="edit-libro-activo" /> Libro activo en catálogo
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="cerrarModal('modal-edit-libro')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR USUARIO -->
+  <div id="modal-edit-usuario" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>Editar Usuario</h3>
+      <form id="edit-user-form" class="stack-form">
+        <input type="hidden" id="edit-user-id" />
+        <label>Nombre <input type="text" id="edit-user-nombre" required /></label>
+        <label>Correo <input type="email" id="edit-user-email" required /></label>
+        <label>Rol
+          <select id="edit-user-rol">
+            <option value="lector">lector</option>
+            <option value="admin">admin</option>
+          </select>
+        </label>
+        <label>Nueva contraseña (dejar vacío para conservar)
+          <input type="password" id="edit-user-pass" minlength="4" placeholder="Opcional" />
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="edit-user-activo" /> Cuenta activa
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="cerrarModal('modal-edit-usuario')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <script src="/static/app.js"></script>
 </body>

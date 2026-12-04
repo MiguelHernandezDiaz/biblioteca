@@ -13,6 +13,7 @@ class Libro(Base):
     copias_totales = Column(Integer, default=1, nullable=False)
     copias_disponibles = Column(Integer, default=1, nullable=False)
     portada_url = Column(String, nullable=True)
+    activo = Column(Boolean, default=True, nullable=False)
 
     prestamos = relationship("Prestamo", back_populates="libro", cascade="all, delete-orphan")
 

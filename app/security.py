@@ -72,3 +72,12 @@ def get_current_user(
     if not user or not user.activo:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario inactivo o inexistente")
     return user
+
+
+def require_admin(current_user: models.Usuario = Depends(get_current_user)) -> models.Usuario:
+    if current_user.rol != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Acceso denegado: se requieren privilegios de administrador",
+        )
+    return current_user
