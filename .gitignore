@@ -5,7 +5,7 @@
 *.pem
 *.key
 
-# Python
+# Python y Django
 __pycache__/
 *.py[cod]
 *$py.class
@@ -14,6 +14,11 @@ venv/
 env/
 .pytest_cache/
 .coverage
+db.sqlite3
+
+# AI Studio y temporales
+.aistudio/
+*:Zone.Identifier
 
 # IDEs y sistema operativo
 .idea/
@@ -21,5 +26,3 @@ env/
 *.swp
 .DS_Store
 Thumbs.db
-*.db
-*.sqlite3.env

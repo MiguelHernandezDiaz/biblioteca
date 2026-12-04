@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: biblioteca_db
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-biblioteca_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-biblioteca_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-biblioteca_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-biblioteca_user} -d ${POSTGRES_DB:-biblioteca_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - biblioteca_net
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: biblioteca_api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_HOST: db
+      DATABASE_PORT: "5432"
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - biblioteca_net
+
+volumes:
+  postgres_data:
+
+networks:
+  biblioteca_net:
+    driver: bridge

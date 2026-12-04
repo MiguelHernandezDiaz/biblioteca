@@ -1,5 +1,0 @@
-{
-  "name": "Sistema Integral de Gestión Bibliotecaria",
-  "description": "Sistema web y API REST para gestión bibliotecaria con catálogo, préstamos, RBAC y consulta de ISBN.",
-  "requestFramePermissions": []
-}

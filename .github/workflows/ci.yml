@@ -1,4 +1,4 @@
-name: CI - Biblioteca API Docker
+name: CI - Biblioteca Django Docker
 
 on:
   push:
@@ -30,4 +30,4 @@ jobs:
           docker compose build
 
       - name: Ejecutar pruebas automatizadas con pytest dentro del contenedor API
-        run: docker compose run --rm api pytest -v
+        run: docker compose run --rm -e USE_SQLITE=1 api pytest -v
