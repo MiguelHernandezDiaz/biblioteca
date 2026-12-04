@@ -28,6 +28,10 @@ services:
     env_file:
       - .env
     environment:
+      SECRET_KEY: ${SECRET_KEY:-django-insecure-biblioteca-dev-local}
+      POSTGRES_DB: ${POSTGRES_DB:-biblioteca_db}
+      POSTGRES_USER: ${POSTGRES_USER:-biblioteca_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-biblioteca_pass}
       DATABASE_HOST: db
       DATABASE_PORT: "5432"
     ports:
