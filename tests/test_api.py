@@ -85,3 +85,30 @@ def test_flujo_admin_libros_prestamos_y_devolucion():
     insp_res = client.get('/api/sistema/tablas/')
     assert insp_res.status_code == 200
     assert insp_res.json()['tablas']['libros']['total'] == 1
+
+
+@pytest.mark.django_db
+def test_credenciales_datos_iniciales():
+    from django.core.management import call_command
+
+    call_command('loaddata', 'datos_iniciales.json')
+    client = APIClient()
+
+    res_admin = client.post(
+        '/api/auth/login/',
+        data=json.dumps({'email': 'admin@biblioteca.uaemex.mx', 'password': 'Admin2026!'}),
+        content_type='application/json',
+    )
+    assert res_admin.status_code == 200
+    assert res_admin.json()['user']['rol'] == 'admin'
+
+    client.post('/api/auth/logout/')
+
+    res_lector = client.post(
+        '/api/auth/login/',
+        data=json.dumps({'email': 'lector@biblioteca.uaemex.mx', 'password': 'Lector2026!'}),
+        content_type='application/json',
+    )
+    assert res_lector.status_code == 200
+    assert res_lector.json()['user']['rol'] == 'lector'
+

@@ -19,6 +19,15 @@ El sistema implementa dos perfiles operativos validados en el servidor mediante 
 - **Administrador (`admin`):** Posee control total sobre la plataforma. Puede dar de alta nuevos libros, editar metadatos, existencias y estado activo de cualquier ejemplar, crear y modificar cuentas de usuario, consultar todos los préstamos activos y auditar directamente las tablas de PostgreSQL desde la pestaña *Inspector*.
 - **Lector (`lector`):** Puede crear su propia cuenta con su nombre, correo y contraseña desde el registro público. Una vez autenticado, puede explorar el catálogo de libros con existencias disponibles y sus portadas, solicitar préstamos a su nombre (plazo por defecto de 7 días), consultar exclusivamente sus préstamos activos y registrar su devolución.
 
+### 1.2 Credenciales Iniciales de Prueba
+
+La precarga automática (`datos_iniciales.json`) habilita cuentas iniciales para validar ambos perfiles operativos en el arranque limpio de PostgreSQL:
+
+| Perfil (`rol`) | Correo Electrónico | Contraseña Inicial |
+| :--- | :--- | :--- |
+| `admin` | `admin@biblioteca.uaemex.mx` | `Admin2026!` |
+| `lector` | `lector@biblioteca.uaemex.mx` | `Lector2026!` |
+
 ---
 
 ## 2. Tecnologías y Arquitectura Utilizadas en el Desarrollo
@@ -82,7 +91,7 @@ flowchart LR
 
 ### Flujo 1: Pantalla de Acceso — Inicio de Sesión y Registro Público
 
-- **Acción ejecutada:** Visualización de la pantalla inicial en `http://localhost:8000/` mostrando las pestañas *Iniciar Sesión* y *Crear Cuenta*, realizando el acceso como `admin@biblioteca.local` y el registro de un nuevo lector.
+- **Acción ejecutada:** Visualización de la pantalla inicial en `http://localhost:8000/` mostrando las pestañas *Iniciar Sesión* y *Crear Cuenta*, realizando el acceso como `admin@biblioteca.uaemex.mx` (contraseña `Admin2026!`) y como `lector@biblioteca.uaemex.mx` (contraseña `Lector2026!`), además del registro público de un nuevo lector.
 - **Resultado esperado en interfaz:** Al registrar una cuenta nueva se valida la confirmación de contraseña e ingresa automáticamente con rol `(lector)`; al entrar como administrador se habilitan las 4 pestañas de navegación.
 - **Comportamiento técnico / API:** Peticiones `POST /api/auth/register/` y `POST /api/auth/login/` con almacenamiento de contraseña cifrada `PBKDF2-SHA256` y emisión de cookie `sessionid`.
 

@@ -4,8 +4,8 @@
   "pk": 1,
   "fields": {
     "nombre": "Administrador",
-    "email": "admin@biblioteca.local",
-    "password": "pbkdf2_sha256$600000$mbOvWsl7CCpcQuaVuODtRT$P766029rTwAEXBEGiw/RPTsvIX7lVP0jOTMvBx4ENc0=",
+    "email": "admin@biblioteca.uaemex.mx",
+    "password": "pbkdf2_sha256$600000$zdCSf0Su9obMxeqnfVh3uj$7dcZXe3PiXZFYvCCppMZ0DavBWLcxCmZxwHcL0ZcSRE=",
     "rol": "admin",
     "activo": true,
     "creado_en": "2026-11-17T03:41:27.644Z"
@@ -15,9 +15,9 @@
   "model": "app.usuario",
   "pk": 2,
   "fields": {
-    "nombre": "Ana Hernandez",
-    "email": "anahdz@gmail.com",
-    "password": "pbkdf2_sha256$600000$LLNxDOzbm8hLdC4onxLqyW$ujR4AjaQcs975oVZfatPpFhvVpIK3bKnMAVi2mM/N2k=",
+    "nombre": "Lector UAEMex",
+    "email": "lector@biblioteca.uaemex.mx",
+    "password": "pbkdf2_sha256$600000$DINqc2kh2PIEsaxPJk4ZGU$iWccCAr6ZkN/sLZWnry0NHUQTQncs3b+2a7SlZu3RYA=",
     "rol": "lector",
     "activo": true,
     "creado_en": "2026-11-17T03:41:28.389Z"

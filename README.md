@@ -34,6 +34,20 @@ Proyecto para la unidad de aprendizaje **Tecnologías Computacionales I (LINC49)
 4. Abrir en el navegador:
    - **Aplicación web:** `http://localhost:8000/`
 
+## Credenciales de acceso inicial
+
+Al iniciar por primera vez con una base de datos limpia se precargan automáticamente las siguientes cuentas de prueba desde `datos_iniciales.json`:
+
+| Rol | Correo | Contraseña |
+| :--- | :--- | :--- |
+| **Administrador** | `admin@biblioteca.uaemex.mx` | `Admin2026!` |
+| **Lector** | `lector@biblioteca.uaemex.mx` | `Lector2026!` |
+
+> Si ya habías ejecutado el proyecto previamente con otro volumen de base de datos, reinicia el volumen antes de volver a levantar los contenedores para cargar estos usuarios:
+> ```bash
+> docker compose down -v --remove-orphans && docker compose up --build -d
+> ```
+
 ## Ejecución de pruebas automatizadas
 
 Con las imágenes construidas, ejecuta la suite de pruebas con `pytest`:
