@@ -1,65 +1,44 @@
-from django.db import models
-from django.utils import timezone
-from django.contrib.auth.hashers import make_password, check_password
+from sqlalchemy import Column, Integer, String, Boolean, ForeignKey, Date
+from sqlalchemy.orm import relationship
+from app.database import Base
 
 
-class Usuario(models.Model):
-    ROLES = (
-        ('admin', 'Administrador'),
-        ('lector', 'Lector'),
-    )
-    nombre = models.CharField(max_length=150)
-    email = models.EmailField(unique=True)
-    password = models.CharField(max_length=128)
-    rol = models.CharField(max_length=20, choices=ROLES, default='lector')
-    activo = models.BooleanField(default=True)
-    creado_en = models.DateTimeField(auto_now_add=True)
+class Libro(Base):
+    __tablename__ = "libros"
 
-    class Meta:
-        db_table = 'usuarios'
+    id = Column(Integer, primary_key=True, index=True)
+    titulo = Column(String, nullable=False, index=True)
+    autor = Column(String, nullable=False)
+    isbn = Column(String, unique=True, index=True, nullable=False)
+    copias_totales = Column(Integer, default=1, nullable=False)
+    copias_disponibles = Column(Integer, default=1, nullable=False)
+    portada_url = Column(String, nullable=True)
 
-    def set_password(self, raw_password):
-        # Encripta la contraseña con el algoritmo seguro PBKDF2 de Django
-        self.password = make_password(raw_password)
-
-    def verificar_password(self, raw_password):
-        return check_password(raw_password, self.password)
-
-    def __str__(self):
-        return f"{self.nombre} ({self.rol})"
+    prestamos = relationship("Prestamo", back_populates="libro", cascade="all, delete-orphan")
 
 
-class Libro(models.Model):
-    titulo = models.CharField(max_length=255)
-    autor = models.CharField(max_length=200)
-    isbn = models.CharField(max_length=30, unique=True)
-    copias_totales = models.PositiveIntegerField(default=1)
-    copias_disponibles = models.PositiveIntegerField(default=1)
-    portada_url = models.URLField(blank=True, null=True)
-    activo = models.BooleanField(default=True)
-    creado_en = models.DateTimeField(auto_now_add=True)
+class Usuario(Base):
+    __tablename__ = "usuarios"
 
-    class Meta:
-        db_table = 'libros'
+    id = Column(Integer, primary_key=True, index=True)
+    nombre = Column(String, nullable=False)
+    email = Column(String, unique=True, index=True, nullable=False)
+    password_hash = Column(String, nullable=False)
+    rol = Column(String, default="lector", nullable=False)
+    activo = Column(Boolean, default=True, nullable=False)
 
-    def __str__(self):
-        return self.titulo
+    prestamos = relationship("Prestamo", back_populates="usuario")
 
 
-class Prestamo(models.Model):
-    ESTADOS = (
-        ('activo', 'Activo'),
-        ('devuelto', 'Devuelto'),
-    )
-    libro = models.ForeignKey(Libro, on_delete=models.CASCADE, related_name='prestamos')
-    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='prestamos')
-    fecha_prestamo = models.DateTimeField(default=timezone.now)
-    fecha_limite = models.DateTimeField()
-    fecha_devolucion = models.DateTimeField(null=True, blank=True)
-    estado = models.CharField(max_length=20, choices=ESTADOS, default='activo')
+class Prestamo(Base):
+    __tablename__ = "prestamos"
 
-    class Meta:
-        db_table = 'prestamos'
+    id = Column(Integer, primary_key=True, index=True)
+    libro_id = Column(Integer, ForeignKey("libros.id"), nullable=False)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
+    fecha_prestamo = Column(Date, nullable=False)
+    fecha_limite = Column(Date, nullable=False)
+    fecha_devolucion = Column(Date, nullable=True)
 
-    def __str__(self):
-        return f"{self.libro.titulo} -> {self.usuario.nombre}"
+    libro = relationship("Libro", back_populates="prestamos")
+    usuario = relationship("Usuario", back_populates="prestamos")

@@ -1,0 +1,33 @@
+name: CI - Biblioteca API Docker
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v4
+
+      - name: Verificar que no existan secretos (.env) en el repositorio
+        run: |
+          if [ -f ".env" ]; then
+            echo "ERROR: El archivo .env no debe subirse al repositorio."
+            exit 1
+          fi
+
+      - name: Configurar variables de prueba desde .env.example
+        run: cp .env.example .env
+
+      - name: Validar sintaxis de compose.yaml y construir imágenes Docker
+        run: |
+          docker compose config -q
+          docker compose build
+
+      - name: Ejecutar pruebas automatizadas con pytest dentro del contenedor API
+        run: docker compose run --rm api pytest -v

@@ -1,0 +1,23 @@
+# Entornos y secretos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.pytest_cache/
+.coverage
+
+# IDEs y sistema operativo
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Gestión de Biblioteca — UAEM</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Sistema de Gestión de Biblioteca</h1>
+      <small>Tecnologías Computacionales I (LINC49) · Docker + Nginx + FastAPI + PostgreSQL</small>
+    </div>
+    <div>
+      <span id="user-badge">Invitado</span>
+      <a href="/docs" target="_blank">Swagger API</a>
+      <button id="btn-logout" class="danger hidden" onclick="logout()">Salir</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="msg-box" class="alert hidden"></div>
+
+    <!-- Sección de inicio de sesión -->
+    <section id="login-section" class="card">
+      <h2>Iniciar sesión</h2>
+      <form id="login-form">
+        <input type="email" id="login-email" placeholder="Correo institucional (ej. admin@biblioteca.uaemex.mx)" required />
+        <input type="password" id="login-pass" placeholder="Contraseña" required />
+        <button type="submit">Entrar al sistema</button>
+      </form>
+    </section>
+
+    <!-- Panel de gestión (visible tras iniciar sesión) -->
+    <div id="app-section" class="hidden">
+      <div class="grid-2">
+        <section class="card">
+          <h2>Registrar Libro (con autocompletado ISBN)</h2>
+          <div style="display:flex; gap:0.5rem; margin-bottom:0.75rem;">
+            <input type="text" id="isbn-search" placeholder="Ingresa ISBN (ej. 9780140449136)" />
+            <button type="button" class="secondary" onclick="buscarISBN()">Buscar ISBN</button>
+          </div>
+          <form id="libro-form">
+            <input type="text" id="libro-titulo" placeholder="Título del libro" required />
+            <input type="text" id="libro-autor" placeholder="Autor(es)" required />
+            <input type="text" id="libro-isbn" placeholder="ISBN" required />
+            <input type="number" id="libro-copias" value="1" min="1" placeholder="Copias totales" required />
+            <input type="url" id="libro-portada" placeholder="URL de portada (opcional)" />
+            <button type="submit">Guardar Libro</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>Registrar Préstamo</h2>
+          <form id="prestamo-form">
+            <select id="prestamo-libro" required></select>
+            <select id="prestamo-usuario" required></select>
+            <input type="number" id="prestamo-dias" value="7" min="1" max="60" placeholder="Días de préstamo" required />
+            <button type="submit">Prestar Libro</button>
+          </form>
+        </section>
+      </div>
+
+      <section class="card" style="margin-top:1.5rem;">
+        <h2>Préstamos Activos e Historial</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Libro ID</th>
+              <th>Usuario ID</th>
+              <th>Préstamo</th>
+              <th>Límite</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="prestamos-tbody"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <!-- Catálogo público -->
+    <section class="card">
+      <h2>Catálogo de Libros</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Portada</th>
+            <th>ID</th>
+            <th>Título</th>
+            <th>Autor</th>
+            <th>ISBN</th>
+            <th>Disponibles</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody id="libros-tbody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
