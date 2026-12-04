@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Biblioteca</title>
+  <title>Sistema Integral de Gestión Bibliotecaria</title>
+  <meta name="description" content="Sistema web y API REST para gestión bibliotecaria con catálogo, préstamos, RBAC y consulta de ISBN.">
+  <meta property="og:title" content="Sistema Integral de Gestión Bibliotecaria">
+  <meta property="og:description" content="Sistema web y API REST para gestión bibliotecaria con catálogo, préstamos, RBAC y consulta de ISBN.">
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
@@ -192,7 +195,7 @@
                 class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2">
               <input id="usr-email" type="email" required placeholder="correo@ejemplo.com"
                 class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2">
-              <input id="usr-password" type="password" required placeholder="Contraseña"
+              <input id="usr-password" type="password" required minlength="4" placeholder="Contraseña"
                 class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2">
               <select id="usr-rol" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2">
                 <option value="lector">Lector</option>
@@ -229,7 +232,7 @@
         </div>
       </div>
 
-      <!-- VISTA 4: INSPECTOR DE TABLAS POSTGRESQL (SOLO ADMIN) -->
+      <!-- VISTA 4: INSPECTOR DE TABLAS (SOLO ADMIN) -->
       <div id="vista-inspector" class="hidden space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-3">
           <div>
@@ -358,6 +361,7 @@
   </div>
 
   <script>
+    let authToken = null;
     let usuarioActual = null;
     let tablasCache = null;
     let tablaActiva = 'usuarios';
@@ -370,12 +374,26 @@
       }[c]));
     }
 
+    function safeUrl(rawUrl) {
+      if (!rawUrl) return '';
+      try {
+        const parsed = new URL(String(rawUrl), window.location.origin);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          return parsed.href;
+        }
+      } catch {
+        return '';
+      }
+      return '';
+    }
+
     function limpiarIsbn(isbn) {
       return String(isbn ?? '').replace(/[^0-9Xx]/g, '').toUpperCase();
     }
 
     function urlPortadaOpenLibrary(libro) {
-      if (libro.portada_url) return libro.portada_url;
+      const safe = safeUrl(libro.portada_url);
+      if (safe) return safe;
       const isbn = limpiarIsbn(libro.isbn);
       return isbn ? `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg` : '';
     }
@@ -391,10 +409,15 @@
     }
 
     async function api(url, opciones = {}) {
+      const headers = {
+        'Content-Type': 'application/json',
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        ...(opciones.headers || {})
+      };
       const res = await fetch(url, {
+        ...opciones,
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', ...(opciones.headers || {}) },
-        ...opciones
+        headers
       });
       const data = await res.json().catch(() => ({}));
       return { ok: res.ok, status: res.status, data };
@@ -415,6 +438,7 @@
     }
 
     async function verificarSesionInicial() {
+      if (!authToken) return;
       const { ok, data } = await api('/api/auth/me/');
       if (ok && data.authenticated) {
         entrarAlSistema(data.user);
@@ -423,7 +447,7 @@
 
     async function iniciarSesion(e) {
       e.preventDefault();
-      const email = document.getElementById('login-email').value;
+      const email = document.getElementById('login-email').value.trim();
       const password = document.getElementById('login-password').value;
       const errBox = document.getElementById('login-error');
       errBox.classList.add('hidden');
@@ -434,6 +458,7 @@
       });
 
       if (ok && data.ok) {
+        authToken = data.access_token || null;
         entrarAlSistema(data.user);
       } else {
         errBox.textContent = data.error || 'Error de autenticación';
@@ -443,8 +468,8 @@
 
     async function registrarCuenta(e) {
       e.preventDefault();
-      const nombre = document.getElementById('reg-nombre').value;
-      const email = document.getElementById('reg-email').value;
+      const nombre = document.getElementById('reg-nombre').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
       const password = document.getElementById('reg-password').value;
       const confirm = document.getElementById('reg-password-confirm').value;
       const errBox = document.getElementById('login-error');
@@ -462,6 +487,7 @@
       });
 
       if (ok && data.ok) {
+        authToken = data.access_token || null;
         e.target.reset();
         mostrarToast(`Bienvenido, ${data.user.nombre}. Cuenta creada con éxito.`);
         entrarAlSistema(data.user);
@@ -490,6 +516,7 @@
 
     async function cerrarSesion() {
       await api('/api/auth/logout/', { method: 'POST' });
+      authToken = null;
       usuarioActual = null;
       document.getElementById('login-section').classList.remove('hidden');
       document.getElementById('app-section').classList.add('hidden');
@@ -618,7 +645,7 @@
       const box = document.getElementById(`${modo}-portada-preview`);
       const img = document.getElementById(`${modo}-portada-img`);
       const txt = document.getElementById(`${modo}-portada-texto`);
-      const url = urlInput.value.trim();
+      const url = safeUrl(urlInput.value.trim());
 
       if (url) {
         img.src = url;
@@ -644,25 +671,21 @@
 
       try {
         mostrarToast('Consultando Open Library...');
-        const res = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`);
-        const json = await res.json();
-        const info = json[`ISBN:${isbn}`];
+        const { ok, data } = await api(`/api/libros/buscar-isbn/${encodeURIComponent(isbn)}/`);
         const coverFallback = `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`;
 
-        if (info) {
-          if (info.title) tituloEl.value = info.title;
-          if (info.authors && info.authors.length > 0) {
-            autorEl.value = info.authors.map(a => a.name).join(', ');
-          }
-          portadaEl.value = (info.cover && (info.cover.large || info.cover.medium || info.cover.small)) || coverFallback;
+        if (ok && data.found) {
+          if (data.titulo) tituloEl.value = data.titulo;
+          if (data.autor) autorEl.value = data.autor;
+          portadaEl.value = data.portada_url || coverFallback;
           actualizarPreviewPortada(modo);
-          mostrarToast('Datos y portada obtenidos desde Open Library.');
+          mostrarToast(`Datos y portada obtenidos desde ${data.fuente || 'Open Library'}.`);
         } else {
-          portadaEl.value = coverFallback;
+          portadaEl.value = (ok && data.portada_url) || coverFallback;
           actualizarPreviewPortada(modo);
           mostrarToast('Se asignó la URL de portada por ISBN; completa título/autor si faltan.');
         }
-      } catch (err) {
+      } catch {
         mostrarToast('No se pudo conectar con Open Library.', false);
       }
     }
@@ -672,8 +695,8 @@
       const isbn = limpiarIsbn(document.getElementById('libro-isbn').value);
       const portada = document.getElementById('libro-portada').value.trim() || `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`;
       const payload = {
-        titulo: document.getElementById('libro-titulo').value,
-        autor: document.getElementById('libro-autor').value,
+        titulo: document.getElementById('libro-titulo').value.trim(),
+        autor: document.getElementById('libro-autor').value.trim(),
         isbn,
         copias_totales: Number(document.getElementById('libro-copias').value),
         portada_url: portada
@@ -685,15 +708,15 @@
         document.getElementById('crear-portada-preview').classList.add('hidden');
         cargarAdminDatos();
       } else {
-        mostrarToast(JSON.stringify(data), false);
+        mostrarToast(data.error || JSON.stringify(data), false);
       }
     }
 
     async function crearUsuario(e) {
       e.preventDefault();
       const payload = {
-        nombre: document.getElementById('usr-nombre').value,
-        email: document.getElementById('usr-email').value,
+        nombre: document.getElementById('usr-nombre').value.trim(),
+        email: document.getElementById('usr-email').value.trim(),
         password: document.getElementById('usr-password').value,
         rol: document.getElementById('usr-rol').value
       };
@@ -703,7 +726,7 @@
         e.target.reset();
         cargarAdminDatos();
       } else {
-        mostrarToast(JSON.stringify(data), false);
+        mostrarToast(data.error || JSON.stringify(data), false);
       }
     }
 
@@ -844,8 +867,8 @@
       const id = document.getElementById('edit-libro-id').value;
       const payload = {
         isbn: limpiarIsbn(document.getElementById('edit-libro-isbn').value),
-        titulo: document.getElementById('edit-libro-titulo').value,
-        autor: document.getElementById('edit-libro-autor').value,
+        titulo: document.getElementById('edit-libro-titulo').value.trim(),
+        autor: document.getElementById('edit-libro-autor').value.trim(),
         copias_totales: Number(document.getElementById('edit-libro-totales').value),
         copias_disponibles: Number(document.getElementById('edit-libro-disponibles').value),
         portada_url: document.getElementById('edit-libro-portada').value.trim(),
@@ -882,8 +905,8 @@
       e.preventDefault();
       const id = document.getElementById('edit-usr-id').value;
       const payload = {
-        nombre: document.getElementById('edit-usr-nombre').value,
-        email: document.getElementById('edit-usr-email').value,
+        nombre: document.getElementById('edit-usr-nombre').value.trim(),
+        email: document.getElementById('edit-usr-email').value.trim(),
         rol: document.getElementById('edit-usr-rol').value,
         activo: document.getElementById('edit-usr-activo').checked
       };
